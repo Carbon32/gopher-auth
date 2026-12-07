@@ -1,9 +1,13 @@
 package mail
 
 import (
+	"bytes"
 	"carb-backend/cmd/db"
+	"encoding/json"
 	"fmt"
 	"html"
+	"net/http"
+	"time"
 
 	"github.com/wneessen/go-mail"
 )
@@ -112,13 +116,71 @@ func VerificationTemplate(username, url string) string {
 }
 
 func SendEmail(to, subject, body string) error {
+	from := db.Environement.SMTPFrom
+	if db.Environement.UseHTTPSEmail {
+		return sendHTTPS(from, to, subject, body)
+	}
+
+	return sendSMTP(from, to, subject, body)
+}
+
+func sendHTTPS(from, to, subject, body string) error {
+	token := db.Environement.MailtrapAPIToken
+	if token == "" {
+		return fmt.Errorf("MAILTRAP_API_TOKEN is required when USE_HTTPS_EMAIL=true")
+	}
+
+	type address struct {
+		Email string `json:"email"`
+	}
+	payload := struct {
+		From    address   `json:"from"`
+		To      []address `json:"to"`
+		Subject string    `json:"subject"`
+		HTML    string    `json:"html"`
+	}{
+		From:    address{Email: from},
+		To:      []address{{Email: to}},
+		Subject: subject,
+		HTML:    body,
+	}
+
+	data, err := json.Marshal(payload)
+	if err != nil {
+		return fmt.Errorf("encode email request: %w", err)
+	}
+
+	req, err := http.NewRequest(http.MethodPost, "https://send.api.mailtrap.io/api/send", bytes.NewReader(data))
+	if err != nil {
+		return fmt.Errorf("create email request: %w", err)
+	}
+	req.Header.Set("Authorization", "Bearer "+token)
+	req.Header.Set("Content-Type", "application/json")
+
+	client := &http.Client{Timeout: 15 * time.Second}
+	resp, err := client.Do(req)
+	if err != nil {
+		return fmt.Errorf("send email through Mailtrap API: %w", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode < http.StatusOK || resp.StatusCode >= http.StatusMultipleChoices {
+		return fmt.Errorf("Mailtrap Email API returned HTTP %d", resp.StatusCode)
+	}
+	return nil
+}
+
+func sendSMTP(from, to, subject, body string) error {
 	host := db.Environement.SMTPHost
 	port := db.Environement.SMTPPort
-	from := db.Environement.SMTPFrom
 
 	m := mail.NewMsg()
-	m.From(from)
-	m.To(to)
+	if err := m.From(from); err != nil {
+		return fmt.Errorf("invalid SMTP sender: %w", err)
+	}
+	if err := m.To(to); err != nil {
+		return fmt.Errorf("invalid SMTP recipient: %w", err)
+	}
 	m.Subject(subject)
 
 	m.SetBodyString(mail.TypeTextHTML, body)

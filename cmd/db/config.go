@@ -24,6 +24,8 @@ type Config struct {
 	SMTPPassword       string
 	SMTPUseTLS         bool
 	SMTPFrom           string
+	UseHTTPSEmail      bool
+	MailtrapAPIToken   string
 	PublicAPIURL       string
 	PublicAppURL       string
 	HTTPAddress        string
@@ -54,6 +56,9 @@ func InitConfig() Config {
 		SMTPUseTLS:   getBoolEnv("SMTP_TLS", false),
 
 		SMTPFrom: getEnv("SMTP_FROM", "noreply@localhost"),
+
+		UseHTTPSEmail:    getBoolEnv("USE_HTTPS_EMAIL", false),
+		MailtrapAPIToken: getEnv("MAILTRAP_API_TOKEN", ""),
 
 		PublicAPIURL: getEnv("PUBLIC_API_URL", "http://localhost:8080/api/v1"), // Will be used for e-mail stuff
 		PublicAppURL: getEnv("PUBLIC_APP_URL", "http://localhost:5173"),        // This will be used for password stuff
