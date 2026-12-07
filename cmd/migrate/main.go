@@ -45,10 +45,14 @@ func main() {
 
 	switch cmd {
 	case "up":
-		if err := m.Up(); err != nil && err != migrate.ErrNoChange {
+		err := m.Up()
+		switch {
+		case err == migrate.ErrNoChange:
+			log.Println("Migrations already applied")
+		case err != nil:
 			log.Fatal(err)
-		} else {
-			log.Println("Success")
+		default:
+			log.Println("Migrations applied successfully")
 		}
 
 	case "down":

@@ -22,4 +22,4 @@ COPY --from=build /src/cmd/migrate/migrations /app/cmd/migrate/migrations
 
 USER app
 EXPOSE 8080
-ENTRYPOINT ["/auth-api"]
+ENTRYPOINT ["/bin/sh", "-c", "/migrate up && exec /auth-api"]

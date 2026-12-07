@@ -10,6 +10,7 @@ import (
 )
 
 func (h *Handler) RegisterRoutes(router *mux.Router) {
+	router.HandleFunc("/health", h.handleHealth).Methods("GET")
 	router.HandleFunc("/register", h.handleRegister).Methods("POST")
 	limiter := auth.NewLoginLimiter(10, time.Minute)
 	router.Handle("/login_email", limiter.Middleware(http.HandlerFunc(h.handleLoginEmail))).Methods("POST")
