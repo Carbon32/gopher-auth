@@ -33,6 +33,7 @@ func TestUserStruct() *types.User {
 		Password:  hashedPassword,
 		CreatedAt: time.Now(),
 		Verified:  true,
+		Role:      types.RoleUser,
 	}
 
 	return &testUser

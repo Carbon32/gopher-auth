@@ -17,8 +17,12 @@ case "$1" in
         go run ./cmd/migrate down
         ;;
 
+    seed)
+        go run ./cmd/seed
+        ;;
+
     *)
-        echo "Usage: ./migrate.sh (create/up/down)"
+        echo "Usage: ./migrate.sh (create/up/down/seed)"
         exit 1
         ;;
 esac

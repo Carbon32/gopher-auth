@@ -24,6 +24,14 @@ type UserStore interface {
 	RevokeSession(ctx context.Context, id string) error
 }
 
+type Role string
+
+const (
+	RoleUser  Role = "user"
+	RoleAdmin Role = "admin"
+	RoleTest  Role = "test"
+)
+
 type User struct {
 	Id        int       `json:"id"`
 	FirstName string    `json:"first_name"`
@@ -33,6 +41,7 @@ type User struct {
 	Password  string    `json:"password"`
 	CreatedAt time.Time `json:"created_at"`
 	Verified  bool      `json:"verified"`
+	Role      Role      `json:"role"`
 }
 
 type AccessClaims struct {
@@ -68,6 +77,7 @@ type Profile struct {
 	Email     string    `json:"email"`
 	CreatedAt time.Time `json:"created_at"`
 	Verified  bool      `json:"verified"`
+	Role      Role      `json:"role"`
 }
 
 type UpdateProfile struct {

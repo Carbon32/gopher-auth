@@ -36,5 +36,6 @@ func (h *Handler) handleMe(w http.ResponseWriter, r *http.Request) {
 		"last_name":  u.LastName,
 		"username":   u.Username,
 		"email":      u.Email,
+		"role":       u.Role,
 	})
 }

@@ -34,6 +34,7 @@ func (h *Handler) getProfile(w http.ResponseWriter, r *http.Request) {
 		Email:     user.Email,
 		CreatedAt: user.CreatedAt,
 		Verified:  user.Verified,
+		Role:      user.Role,
 	}
 
 	utils.WriteJSON(w, http.StatusOK, response)
@@ -122,6 +123,10 @@ func (h *Handler) updateEmail(w http.ResponseWriter, r *http.Request) {
 		utils.WriteError(w, http.StatusUnauthorized, fmt.Errorf("Unauthorized"))
 		return
 	}
+	if user.Role == types.RoleTest {
+		utils.WriteError(w, http.StatusForbidden, fmt.Errorf("The test account cannot change its e-mail address"))
+		return
+	}
 
 	if !auth.ComparePassword(user.Password, []byte(payload.Password)) {
 		utils.WriteError(w, http.StatusBadRequest, fmt.Errorf("Invalid password"))
@@ -168,6 +173,10 @@ func (h *Handler) updatePassword(w http.ResponseWriter, r *http.Request) {
 	user, err := h.store.GetUserById(userId)
 	if err != nil {
 		utils.WriteError(w, http.StatusUnauthorized, fmt.Errorf("Unauthorized"))
+		return
+	}
+	if user.Role == types.RoleTest {
+		utils.WriteError(w, http.StatusForbidden, fmt.Errorf("The test account cannot change its password"))
 		return
 	}
 

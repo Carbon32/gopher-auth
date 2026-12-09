@@ -30,7 +30,6 @@ func (h *Handler) issueAction(ctx context.Context, userID int, email, purpose, p
 
 	base := db.Environement.PublicAPIURL
 	if purpose == "password_reset" {
-		base = db.Environement.PublicAppURL
 		path = "/reset_password"
 	}
 
@@ -217,8 +216,10 @@ func (h *Handler) forgotPassword(w http.ResponseWriter, r *http.Request) {
 
 	u, err := h.store.GetUserByEmail(strings.TrimSpace(p.Email))
 	if err == nil {
-		if e := h.issueAction(r.Context(), u.Id, u.Email, "password_reset", "/password/reset", "Password reset"); e != nil {
-			log.Printf("password reset e-mail error: %v", e)
+		if u.Role != types.RoleTest {
+			if e := h.issueAction(r.Context(), u.Id, u.Email, "password_reset", "/password/reset", "Password reset"); e != nil {
+				log.Printf("password reset e-mail error: %v", e)
+			}
 		}
 	} else if !errors.Is(err, ErrNotFound) {
 		log.Printf("password reset lookup error: %v", err)

@@ -18,16 +18,24 @@ type Config struct {
 
 	JWTSecret string
 
-	SMTPHost           string
-	SMTPPort           int
-	SMTPUsername       string
-	SMTPPassword       string
-	SMTPUseTLS         bool
-	SMTPFrom           string
-	UseHTTPSEmail      bool
-	MailtrapAPIToken   string
-	PublicAPIURL       string
-	PublicAppURL       string
+	SMTPHost     string
+	SMTPPort     int
+	SMTPUsername string
+	SMTPPassword string
+	SMTPUseTLS   bool
+	SMTPFrom     string
+
+	UseHTTPSEmail    bool
+	MailtrapAPIToken string
+
+	PublicAPIURL string
+	PublicAppURL string
+
+	SeedTestAccount     bool
+	TestAccountUsername string
+	TestAccountEmail    string
+	TestAccountPassword string
+
 	HTTPAddress        string
 	TLSCertFile        string
 	TLSKeyFile         string
@@ -62,6 +70,11 @@ func InitConfig() Config {
 
 		PublicAPIURL: getEnv("PUBLIC_API_URL", "http://localhost:8080/api/v1"), // Will be used for e-mail stuff
 		PublicAppURL: getEnv("PUBLIC_APP_URL", "http://localhost:5173"),        // This will be used for password stuff
+
+		SeedTestAccount:     getBoolEnv("SEED_TEST_ACCOUNT", false),
+		TestAccountUsername: getEnv("TEST_ACCOUNT_USERNAME", ""),
+		TestAccountEmail:    getEnv("TEST_ACCOUNT_EMAIL", ""),
+		TestAccountPassword: getEnv("TEST_ACCOUNT_PASSWORD", ""),
 
 		HTTPAddress: getEnv("HTTP_ADDR", ":8080"),
 		TLSCertFile: getEnv("TLS_CERT_FILE", ""),

@@ -6,6 +6,8 @@ import (
 	"database/sql"
 	"encoding/hex"
 	"errors"
+	"fmt"
+	"strings"
 	"time"
 
 	"carb-backend/service/types"
@@ -21,6 +23,33 @@ func NewStore(db *sql.DB) *Store { return &Store{db: db} }
 
 func (s *Store) CreateUser(user types.User) error {
 	_, err := s.db.Exec(`INSERT INTO users (first_name,last_name,username,email,password,verified) VALUES ($1,$2,$3,$4,$5,$6)`, user.FirstName, user.LastName, user.Username, user.Email, user.Password, user.Verified)
+	return err
+}
+
+func (s *Store) SeedTestAccount(ctx context.Context, user types.User) error {
+	var existingEmail string
+	var existingRole types.Role
+	err := s.db.QueryRowContext(ctx, `SELECT email,role FROM users WHERE lower(username)=lower($1)`, user.Username).Scan(&existingEmail, &existingRole)
+	if err == nil {
+		if existingRole != types.RoleTest || !strings.EqualFold(existingEmail, user.Email) {
+			return fmt.Errorf("Test account username already belongs to a different account, refusing to modify it")
+		}
+		return nil
+	}
+	if !errors.Is(err, sql.ErrNoRows) {
+		return err
+	}
+
+	var existingUsername string
+	err = s.db.QueryRowContext(ctx, `SELECT username FROM users WHERE lower(email)=lower($1)`, user.Email).Scan(&existingUsername)
+	if err == nil {
+		return fmt.Errorf("Test account email already belongs to username %q, refusing to modify it", existingUsername)
+	}
+	if !errors.Is(err, sql.ErrNoRows) {
+		return err
+	}
+
+	_, err = s.db.ExecContext(ctx, `INSERT INTO users (first_name,last_name,username,email,password,verified,role) VALUES ($1,$2,$3,$4,$5,TRUE,'test')`, user.FirstName, user.LastName, user.Username, user.Email, user.Password)
 	return err
 }
 
@@ -99,7 +128,7 @@ func (s *Store) CompletePasswordReset(ctx context.Context, tokenHash, passwordHa
 	return tx.Commit()
 }
 
-const userColumns = `id, first_name, last_name, username, email, password, created_at, verified`
+const userColumns = `id, first_name, last_name, username, email, password, created_at, verified, role`
 
 func (s *Store) GetUserById(id int) (*types.User, error) {
 	return scanUser(s.db.QueryRow(`SELECT `+userColumns+` FROM users WHERE id=$1`, id))
@@ -113,7 +142,7 @@ func (s *Store) GetUserByUsername(username string) (*types.User, error) {
 
 func scanUser(row *sql.Row) (*types.User, error) {
 	u := new(types.User)
-	err := row.Scan(&u.Id, &u.FirstName, &u.LastName, &u.Username, &u.Email, &u.Password, &u.CreatedAt, &u.Verified)
+	err := row.Scan(&u.Id, &u.FirstName, &u.LastName, &u.Username, &u.Email, &u.Password, &u.CreatedAt, &u.Verified, &u.Role)
 	if err != nil {
 		return nil, err
 	}
