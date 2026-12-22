@@ -29,10 +29,6 @@ func (h *Handler) issueAction(ctx context.Context, userID int, email, purpose, p
 	}
 
 	base := db.Environement.PublicAPIURL
-	if purpose == "password_reset" {
-		path = "/reset_password"
-	}
-
 	link := strings.TrimRight(base, "/") + path + "?token=" + url.QueryEscape(token)
 	return mail.SendEmail(email, subject, fmt.Sprintf("<p>Use this secure link to continue:</p><p><a href=\"%s\">Continue</a></p><p>This link expires in 30 minutes and can only be used once.</p>", link))
 }
@@ -101,6 +97,103 @@ func (h *Handler) confirmEmailChange(w http.ResponseWriter, r *http.Request) {
 	}
 
 	utils.WriteJSON(w, http.StatusOK, map[string]string{"message": "E-mail address updated"})
+}
+
+func renderPasswordResetForm(w http.ResponseWriter, token string) {
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("Referrer-Policy", "no-referrer")
+
+	_, _ = fmt.Fprintf(w, `<!doctype html>
+	<html lang="en">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1">
+		<meta name="color-scheme" content="dark">
+		<title>Reset password</title>
+		<style>
+			:root {
+				color-scheme: dark;
+				font-family: Inter, system-ui, sans-serif;
+				background: #1e1e1e;
+				color: #f1f1f1;
+			}
+			* { box-sizing: border-box; }
+			body {
+				min-height: 100vh;
+				margin: 0;
+				display: grid;
+				place-items: center;
+				padding: 24px;
+			}
+			main {
+				width: min(100%%, 480px);
+				padding: 38px;
+				border: 1px solid #292929;
+				border-radius: 14px;
+				background: #131313;
+			}
+			h1 { font-size: 28px; font-weight: 600; }
+			p { color: #888; font-size: 14px; line-height: 1.7; }
+			label {
+				display: block;
+				margin: 20px 0 8px;
+				font-size: 13px;
+			}
+			input {
+				width: 100%%;
+				padding: 12px;
+				border: 1px solid #333;
+				border-radius: 7px;
+				background: #1e1e1e;
+				color: #fff;
+				font: inherit;
+			}
+			button {
+				width: 100%%;
+				min-height: 44px;
+				margin-top: 26px;
+				border: 0;
+				border-radius: 7px;
+				background: #eee;
+				color: #111;
+				cursor: pointer;
+				font: inherit;
+				font-weight: 650;
+			}
+		</style>
+	</head>
+	<body>
+		<main>
+			<h1>Reset your password</h1>
+			<p>Enter your new password below.</p>
+
+			<form method="post" action="/api/v1/password/reset">
+				<input type="hidden" name="token" value="%s">
+
+				<label for="new_password">New password</label>
+				<input
+					type="password"
+					id="new_password"
+					name="new_password"
+					autocomplete="new-password"
+					required
+				>
+
+				<label for="confirm_password">Confirm password</label>
+				<input
+					type="password"
+					id="confirm_password"
+					name="confirm_password"
+					autocomplete="new-password"
+					required
+				>
+
+				<button type="submit">Reset password</button>
+			</form>
+		</main>
+	</body>
+	</html>`, html.EscapeString(token))
 }
 
 func renderActionForm(w http.ResponseWriter, title, label, token, endpoint string) {
@@ -229,10 +322,32 @@ func (h *Handler) forgotPassword(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) resetPassword(w http.ResponseWriter, r *http.Request) {
-	var p types.ResetPassword
-	if err := utils.ParseJSON(r, &p); err != nil {
-		utils.WriteError(w, http.StatusBadRequest, err)
+	if r.Method == http.MethodGet {
+		renderPasswordResetForm(w, r.URL.Query().Get("token"))
 		return
+	}
+
+	var p types.ResetPassword
+	if strings.HasPrefix(r.Header.Get("Content-Type"), "application/json") {
+		if err := utils.ParseJSON(r, &p); err != nil {
+			utils.WriteError(w, http.StatusBadRequest, err)
+			return
+		}
+	} else {
+		r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
+
+		if err := r.ParseForm(); err != nil {
+			utils.WriteError(w, http.StatusBadRequest, err)
+			return
+		}
+
+		p.Token = r.FormValue("token")
+		p.NewPassword = r.FormValue("new_password")
+
+		if p.NewPassword != r.FormValue("confirm_password") {
+			utils.WriteError(w, http.StatusBadRequest, fmt.Errorf("Passwords do not match"))
+			return
+		}
 	}
 
 	if err := utils.Validate.Struct(p); err != nil {
@@ -255,7 +370,9 @@ func (h *Handler) resetPassword(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	utils.WriteJSON(w, http.StatusOK, map[string]string{"message": "Password updated; please log in again"})
+	utils.WriteJSON(w, http.StatusOK, map[string]string{
+		"message": "Password updated; please log in again",
+	})
 }
 
 func (h *Handler) refreshSession(w http.ResponseWriter, r *http.Request) {

@@ -19,7 +19,7 @@ func (h *Handler) RegisterRoutes(router *mux.Router) {
 	router.HandleFunc("/email/change/confirm", h.confirmEmailChange).Methods("GET", "POST")
 	router.Handle("/email/verification/resend", auth.NewLoginLimiter(3, time.Minute).Middleware(http.HandlerFunc(h.resendVerification))).Methods("POST")
 	router.Handle("/password/forgot", auth.NewLoginLimiter(3, time.Minute).Middleware(http.HandlerFunc(h.forgotPassword))).Methods("POST")
-	router.HandleFunc("/password/reset", h.resetPassword).Methods("POST")
+	router.HandleFunc("/password/reset", h.resetPassword).Methods("GET", "POST")
 	router.HandleFunc("/session/refresh", h.refreshSession).Methods("POST")
 
 	protected := router.PathPrefix("/user").Subrouter()
