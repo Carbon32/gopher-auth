@@ -116,7 +116,7 @@ Execute:
 bash docker.sh
 ```
 
-Before doing so, make sure Docker is installed and running and that the required environment configuration is in place.
+Before doing so, make sure Docker is installed and running and that the required environment configuration is in place or you can modify the integrated workflow and publish your container on Docker Hub Container Image Library.
 
 For Docker-specific configuration options, refer to `docker.env.example`.
 
