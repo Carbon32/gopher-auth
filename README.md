@@ -37,7 +37,7 @@ The project was being developed for a local application, but due to some questio
 - **Protected Routes:** Restrict access to endpoints that require authentication.
 - **Token-Based Authorization:** Establish an authentication mechanism for protected resources.
 
-### Refresh Token Management
+### Refresh Token Management (better coupled with Redis)
 
 - **Session Tracking:** Track user sessions through refresh tokens.
 - **Session Control:** Provide better control over active authentication sessions.
@@ -119,16 +119,6 @@ bash docker.sh
 Before doing so, make sure Docker is installed and running and that the required environment configuration is in place.
 
 For Docker-specific configuration options, refer to `docker.env.example`.
-
----
-
-## Frontend Integration
-
-Connecting this authentication system to a frontend is a separate topic.
-
-Frontend integration, including handling authentication requests, managing tokens, and interacting with protected endpoints, will likely be covered in another repository.
-
-For now, this project focuses on the backend authentication layer and the functionality required to manage users and their sessions.
 
 ---
 
